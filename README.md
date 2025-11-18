@@ -6,20 +6,31 @@ A demonstration of an AI agent with persistent memory capabilities using Google'
 
 This implementation combines **Callback** and **PreLoad Memory Tool** for a fully automated memory system:
 
-- **Automatic Storage**: `after_agent_callback` saves conversations after every response
+- **Automatic Storage**: `after_agent_callback` triggers when the agent finishes each turn
 - **Automatic Retrieval**: `preload_memory` loads memories into system instructions
 - **Zero Manual Intervention**: No need for manual `add_session_to_memory()` calls
 
 **What happens automatically:**
-1. After every agent response → callback triggers
-2. Session data → transferred to memory  
-3. Framework handles everything seamlessly!
+1. Agent finishes a turn → callback triggers
+2. Callback accesses memory service via `callback_context`
+3. Session data → automatically transferred to memory  
+4. Framework handles everything seamlessly!
+
+## How Callbacks Work
+
+For automatic memory storage, we use `after_agent_callback`. This function triggers every time the agent finishes a turn, then calls `add_session_to_memory()` to persist the conversation automatically.
+
+**The Challenge**: How does our callback function actually access the memory service and current session?
+
+**The Solution**: `callback_context` - ADK automatically passes this special parameter to callback functions, providing access to the Memory Service and other runtime components.
+
+**How we use it**: In our callback, we access the memory service and current session to automatically save conversation data after each turn.
 
 ## Features
 
-### 🤖 Fully Automated Memory
+### Fully Automated Memory
 - **Zero Manual Intervention**: Framework handles all memory operations
-- **Automatic Storage**: Callbacks save conversations after each response
+- **Automatic Storage**: Callbacks save conversations after each agent turn
 - **Automatic Retrieval**: PreLoad memory tool provides context seamlessly
 - **Cross-Session Recall**: Access memories across different conversation sessions
 
@@ -31,18 +42,19 @@ This implementation combines **Callback** and **PreLoad Memory Tool** for a full
 graph TB
     A[User Query] --> B[Runner]
     B --> C[LlmAgent]
-    C --> D[preload_memory<br/>Proactive Memory]
+    C --> D[preload_memory<br/>Loads memories into<br/>system instructions]
     
     G[Session Service] --> H[Current Conversation]
     I[Memory Service] --> J[Long-term Storage]
     
-    C --> K[Response]
-    K --> L[auto_save_callback]
-    L --> I
+    C --> K[Agent Response]
+    K --> L[after_agent_callback<br/>Triggers when turn finishes]
+    L --> M[callback_context<br/>Provides access to<br/>memory service & session]
+    M --> I
     
     D --> I
     
-    subgraph "Memory Integration"
+    subgraph "Automated Memory System"
         I
         G
         H
@@ -51,6 +63,7 @@ graph TB
     
     style D fill:#e1f5fe
     style L fill:#e8f5e8
+    style M fill:#fff3e0
 ```
 
 ## How It Works
